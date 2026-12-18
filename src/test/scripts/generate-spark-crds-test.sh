@@ -76,6 +76,8 @@ assert_checkouts_cleaned() {
 "$SCRIPT" 2.6.1 "$OUTPUT_DIR"
 grep -Fq -- '--branch v2.6.1' "$GIT_LOG" || fail 'the configured Spark Operator tag was not checked out'
 [[ $(<"$DOCKER_INPUT_COUNT") == 2 ]] || fail 'both CRD manifests were not forwarded to the generator'
+grep -Fq -- "-e HOST_UID=$(id -u)" "$DOCKER_LOG" || fail 'the host UID was not passed to the generator container'
+grep -Fq -- "-e HOST_GID=$(id -g)" "$DOCKER_LOG" || fail 'the host GID was not passed to the generator container'
 [[ -f "$OUTPUT_DIR/src/main/java/io/kubernetes/client/spark/models/Generated.java" ]] || fail 'generated models were not installed'
 grep -Fq -- "$PROJECT_ROOT/src/main/docker" "$DOCKER_LOG" || fail 'Docker build used the wrong context'
 assert_checkouts_cleaned

@@ -71,10 +71,14 @@ if ! command -v docker >/dev/null 2>&1; then
 fi
 
 SOURCE_ARGS=()
+HOST_UID=$(id -u)
+HOST_GID=$(id -g)
 DOCKER_ARGS=(
   run --rm
   -v /var/run/docker.sock:/var/run/docker.sock
   --network host
+  -e "HOST_UID=$HOST_UID"
+  -e "HOST_GID=$HOST_GID"
   -v "$DOCKER_DIR/generate.sh:/generate.sh:ro"
   -e KIND_NODE_IMAGE=kindest/node:v1.25.0
 )

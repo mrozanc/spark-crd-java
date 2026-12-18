@@ -25,6 +25,8 @@ PACKAGE_NAME=${PACKAGE_NAME:-}
 CLUSTER_NAME=${CLUSTER_NAME:-"crd-model-gen"}
 APPLY_ARGS=()
 KIND_NODE_IMAGE=${KIND_NODE_IMAGE:-}
+HOST_UID=${HOST_UID:-}
+HOST_GID=${HOST_GID:-}
 
 print_usage() {
   echo "Usage: generate Java model classes from CRDs" >& 2
@@ -59,6 +61,12 @@ if [[ -z "$OUTPUT_DIR" || -z "$PACKAGE_NAME" ]]; then
   print_usage
   exit 2
 fi
+if [[ -n "$HOST_UID" || -n "$HOST_GID" ]]; then
+  if [[ ! "$HOST_UID" =~ ^[0-9]+$ || ! "$HOST_GID" =~ ^[0-9]+$ ]]; then
+    echo 'Both HOST_UID and HOST_GID must be non-negative integers.' >&2
+    exit 2
+  fi
+fi
 
 CLUSTER_CREATED=0
 SWAGGER_FILE=$(mktemp)
@@ -67,7 +75,15 @@ cleanup_cluster() {
   if [[ "${CLUSTER_CREATED}" == 1 ]]; then
     kind delete cluster --name "${CLUSTER_NAME}" >/dev/null 2>&1 || true
   fi
-  rm -f -- "$SWAGGER_FILE"
+  if ! rm -f -- "$SWAGGER_FILE"; then
+    [[ "$status" -ne 0 ]] || status=1
+  fi
+  if [[ -n "$HOST_UID" && -d "$OUTPUT_DIR" ]]; then
+    if ! chown -R "$HOST_UID:$HOST_GID" "$OUTPUT_DIR"; then
+      echo "Failed to restore ownership of $OUTPUT_DIR to $HOST_UID:$HOST_GID." >&2
+      [[ "$status" -ne 0 ]] || status=1
+    fi
+  fi
   exit "$status"
 }
 trap cleanup_cluster EXIT
@@ -106,7 +122,6 @@ done <<< "$CRD_NAMES"
 # destroy the KinD cluster
 kind delete cluster --name "${CLUSTER_NAME}"
 CLUSTER_CREATED=0
-trap - EXIT
 
 # execute the generation script
 bash java-crd-cmd.sh -n "${KUBERNETES_CRD_GROUP_PREFIX}" -p "${PACKAGE_NAME}" -l 2 -o "${OUTPUT_DIR}/gen" < "$SWAGGER_FILE"
