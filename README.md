@@ -8,6 +8,18 @@ The Maven build generates the models from the Spark Operator release selected by
 
 Run `mvn clean verify` to generate the sources and build the project.
 
+## GitHub Actions
+
+Every push to any branch runs the shell script tests and `mvn clean verify` on GitHub Actions. To publish a release, open the **Build and release** workflow under the repository's **Actions** tab, choose **Run workflow**, and enable the `release` option. The release job runs only after the build succeeds.
+
+Before enabling the release option, commit a non-`SNAPSHOT` version in `pom.xml` and configure these repository Actions secrets:
+
+- `CENTRAL_USERNAME` and `CENTRAL_PASSWORD`: the username and password from a Sonatype Central Portal user token, used for the Maven `central` server entry.
+- `GPG_PRIVATE_KEY`: the ASCII-armored private signing key.
+- `GPG_PASSPHRASE`: the signing key's passphrase (leave it empty only if the key is unencrypted).
+
+The release job imports the signing key and runs `mvn -Prelease clean deploy`; ordinary push builds do not receive publishing credentials.
+
 ## Publishing a release
 
 Before publishing:
